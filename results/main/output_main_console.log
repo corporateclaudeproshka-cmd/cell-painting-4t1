@@ -1,0 +1,663 @@
+
+================================================================================================
+ПУНКТ 0. ПІДГОТОВКА ОЗНАК ТА ОБҐРУНТУВАННЯ ВІДХИЛЕНЬ ВІД WARM-UP
+================================================================================================
+================================================================================================
+ЕТАП 0. ЗАВАНТАЖЕННЯ, ЗЛИТТЯ І QC-АУДИТ
+================================================================================================
+Файл: example_4T1.xlsx   аркуші: ['Дані', 'Карта', 'Крок 1', 'Колонки']
+Аркуш даних: 'Дані'
+Розмірність таблиці ознак: 52 рядків x 40 колонок
+Колонки координат: well='WELL LABEL', row='Row', column='Column'
+Нормалізація лунок: приклад ['B02', 'B03', 'B04', 'B05'] (канонічний формат «літера+2 цифри»)
+Карта планшета: 13 умов; join за лунками (збіг за лунками 52/52)
+Нечислові колонки (2): ['Row', 'WELL LABEL']
+Числових колонок (разом із числовими метаданими): 38
+Пропуски NaN: 0 | нескінченності Inf: 0 | дублікати лунок: 0
+ASSERT OK: 52 лунок / 13 умов / по 4 реплікати
+ASSERT OK: рядок O присутній і змаплений як ['Cmpd 2 EC20'] ; рядок K відсутній
+
+ВІДХИЛЕННЯ 1 — вилучення нефенотипових колонок (EXCLUDE_NON_PHENOTYPIC_COLS=True)
+  Warm-up забороняв вилучати що-небудь поза кроком 2, тому там вони залишались. Тут вилучаємо:
+    - Nuclei Global Bckg Intensity wv1     фон зйомки, властивість мікроскопа, а не клітини
+    - Nuclei cg X wv1                      координата/орієнтація об'єкта в кадрі
+    - Nuclei cg Y wv1                      координата/орієнтація об'єкта в кадрі
+    - Nuclei Major Axis Angle wv1          координата/орієнтація об'єкта в кадрі  <-- круговий кут: 1 градус і 179 градусів майже тотожні, тож z-score лінійної шкали для нього беззмістовний
+  Наслідок: strict 25 ознак -> clean 21 ознак
+
+ВІДХИЛЕННЯ 2 — два паралельні набори ознак
+  F_with_cc = 21 ознак (із «Nuclei Nuclei Count wv1») — повна відповідь клітини на сполуку,
+    включно із загибеллю/зупинкою поділу. Нею міряємо СИЛУ ефекту.
+  F_morph   = 20 ознак (без кількості клітин) — ФОРМА морфологічного фенотипу.
+    Потрібна, бо кількість клітин — найсильніший і найменш специфічний сигнал: якщо залишити її
+    у порівнянні сполук, усі цитотоксичні речовини здаватимуться схожими просто через те,
+    що вбивають клітини. Порівняння механізмів ведемо на F_morph.
+
+ЧУТЛИВІСТЬ: strict vs clean
+           Набір  F   min z  max z  99-й перц. |z|  медіана RMS
+strict (Warm-up) 25 -11.745 21.579          11.694        2.857
+    clean (Main) 21 -11.745 21.579          11.830        3.055
+Рангова кореляція Спірмена між RMS(strict) і RMS(clean) по 13 умовах: rho = 1.0000
+  -> вилучення нефенотипових колонок не перевертає порядок умов, лише прибирає шум.
+
+Топ-5 екстремальних |z| (діагностика викидів):
+    I02  Nuclei High Grey Level Run Emphasis wv1    z =   +21.58
+    I03  Nuclei High Grey Level Run Emphasis wv1    z =   +19.47
+    G04  Nuclei Grey Level Non uniformity wv1       z =   +17.23
+    I05  Nuclei Grey Level Non uniformity wv1       z =   +16.67
+    F04  Nuclei Grey Level Non uniformity wv1       z =   +16.60
+
+КАНАЛ СЕГМЕНТАЦІЇ wv3 (RNA): у наборі 0 ознак, із них відібрано 0
+  У цьому наборі ознак каналу wv3 немає (тестовий файл містить лише wv1/wv2),
+  тож застереження стане актуальним на основному наборі.
+
+================================================================================================
+ПУНКТ 1. КІЛЬКІСНА МІРА ВІДМІННОСТІ ВІД КОНТРОЛЮ ТА ДОЗА-ЗАЛЕЖНІСТЬ
+================================================================================================
+ВИБІР ОСНОВНОЇ МІРИ: RMS z-score = sqrt(mean(p^2)).
+  + інваріантна до числа ознак F, тож значення з тестового (F=20) і основного (F~110) наборів
+    порівнянні між собою, на відміну від евклідової відстані, що росте як sqrt(F);
+  + враховує різноспрямовані зсуви (підняття одних ознак і падіння інших не компенсуються);
+  + виражена в одиницях шуму контролю: RMS = 3 означає «типова ознака зсунута на 3 SD DMSO».
+
+ЧОМУ НЕ ВІДСТАНЬ МАХАЛАНОБІСА: вона вимагає оберненої коваріаційної матриці контролю,
+  але контрольних лунок лише n = 4, а ознак F = 21.
+  Ранг вибіркової коваріації <= n - 1 = 3 << F, матриця сингулярна,
+  обернення неможливе без сильної регуляризації, яка сама стає довільним параметром.
+
+АМПЛІТУДА vs ВІДТВОРЮВАНІСТЬ: RMS каже, НАСКІЛЬКИ сильно зсунувся профіль, медіана r із Warm-up —
+  чи зсунувся він ОДНАКОВО в 4 реплікатах. Велика амплітуда за низької r означає сильний, але
+  нестабільний відгук (часто — межа токсичності), і такий результат не можна трактувати як механізм.
+
+МЕТРИКИ ПО 13 УМОВАХ:
+        Умова  RMS z-score [with_cc]  RMS лунок SD [with_cc]  RMS z-score [morph]  Евклід [with_cc]  MAE |z| [with_cc]  %|z|>2 [with_cc]  %|z|>3 [with_cc]  % від DMSO  Відтворюваність (медіана r)
+    DMSO 0.1%                  0.175                   0.065                0.177             0.800              0.150             0.000             0.000     100.000                       -0.350
+Piperine EC20                  2.267                   0.482                2.302            10.386              1.541            28.571            19.048      81.432                        0.852
+Piperine EC50                  3.339                   0.283                3.341            15.303              2.405            47.619            38.095      57.417                        0.922
+Piperine EC90                  4.485                   0.366                4.409            20.553              3.239            52.381            47.619      21.218                        0.932
+  Cmpd 1 EC20                  1.683                   0.405                1.677             7.713              1.274            14.286             4.762      76.290                        0.692
+  Cmpd 1 EC50                  3.287                   0.688                3.253            15.061              2.501            47.619            33.333      47.075                        0.867
+  Cmpd 1 EC90                  4.268                   0.470                4.122            19.557              3.230            57.143            42.857      11.049                        0.947
+  Cmpd 2 EC20                  1.808                   0.351                1.852             8.285              1.261            19.048             9.524      94.611                        0.615
+  Cmpd 2 EC50                  4.525                   0.426                4.603            20.736              3.058            47.619            28.571      65.002                        0.849
+  Cmpd 2 EC90                  6.189                   0.411                6.183            28.361              4.160            52.381            47.619      14.019                        0.900
+  Cmpd 3 EC20                  1.354                   0.164                1.334             6.205              0.927             9.524             4.762      77.326                        0.549
+  Cmpd 3 EC50                  2.160                   0.408                1.999             9.897              1.656            28.571            19.048      39.679                        0.789
+  Cmpd 3 EC90                  4.177                   0.306                4.032            19.140              3.104            52.381            38.095      12.275                        0.885
+
+------------------------------------------------------------------------------------------------
+ДОЗА-ЗАЛЕЖНІСТЬ І МОНОТОННІСТЬ
+------------------------------------------------------------------------------------------------
+
+Piperine:
+      RMS z-score [with_cc]  RMS лунок SD [with_cc]  RMS z-score [morph]  % від DMSO  %|z|>2 [with_cc]  Відтворюваність (медіана r)
+Доза                                                                                                                               
+EC20                  2.267                   0.482                2.302      81.432            28.571                        0.852
+EC50                  3.339                   0.283                3.341      57.417            47.619                        0.922
+EC90                  4.485                   0.366                4.409      21.218            52.381                        0.932
+
+Cmpd 1:
+      RMS z-score [with_cc]  RMS лунок SD [with_cc]  RMS z-score [morph]  % від DMSO  %|z|>2 [with_cc]  Відтворюваність (медіана r)
+Доза                                                                                                                               
+EC20                  1.683                   0.405                1.677      76.290            14.286                        0.692
+EC50                  3.287                   0.688                3.253      47.075            47.619                        0.867
+EC90                  4.268                   0.470                4.122      11.049            57.143                        0.947
+
+Cmpd 2:
+      RMS z-score [with_cc]  RMS лунок SD [with_cc]  RMS z-score [morph]  % від DMSO  %|z|>2 [with_cc]  Відтворюваність (медіана r)
+Доза                                                                                                                               
+EC20                  1.808                   0.351                1.852      94.611            19.048                        0.615
+EC50                  4.525                   0.426                4.603      65.002            47.619                        0.849
+EC90                  6.189                   0.411                6.183      14.019            52.381                        0.900
+
+Cmpd 3:
+      RMS z-score [with_cc]  RMS лунок SD [with_cc]  RMS z-score [morph]  % від DMSO  %|z|>2 [with_cc]  Відтворюваність (медіана r)
+Доза                                                                                                                               
+EC20                  1.354                   0.164                1.334      77.326             9.524                        0.549
+EC50                  2.160                   0.408                1.999      39.679            28.571                        0.789
+EC90                  4.177                   0.306                4.032      12.275            52.381                        0.885
+
+ПЕРЕВІРКА МОНОТОННОСТІ:
+ Сполука               Метрика   EC20   EC50   EC90 Очікуваний напрям Строга монотонність  Спірмен rho  Δ(EC20→EC50) %  Δ(EC50→EC90) %
+Piperine RMS z-score [with_cc]  2.267  3.339  4.485         зростання                 так        1.000          47.340          34.304
+Piperine   RMS z-score [morph]  2.302  3.341  4.409         зростання                 так        1.000          45.143          31.950
+Piperine      %|z|>2 [with_cc] 28.571 47.619 52.381         зростання                 так        1.000          66.667          10.000
+Piperine            % від DMSO 81.432 57.417 21.218          спадання                 так       -1.000         -29.491         -63.046
+  Cmpd 1 RMS z-score [with_cc]  1.683  3.287  4.268         зростання                 так        1.000          95.259          29.857
+  Cmpd 1   RMS z-score [morph]  1.677  3.253  4.122         зростання                 так        1.000          93.938          26.711
+  Cmpd 1      %|z|>2 [with_cc] 14.286 47.619 57.143         зростання                 так        1.000         233.333          20.000
+  Cmpd 1            % від DMSO 76.290 47.075 11.049          спадання                 так       -1.000         -38.294         -76.529
+  Cmpd 2 RMS z-score [with_cc]  1.808  4.525  6.189         зростання                 так        1.000         150.293          36.769
+  Cmpd 2   RMS z-score [morph]  1.852  4.603  6.183         зростання                 так        1.000         148.570          34.302
+  Cmpd 2      %|z|>2 [with_cc] 19.048 47.619 52.381         зростання                 так        1.000         150.000          10.000
+  Cmpd 2            % від DMSO 94.611 65.002 14.019          спадання                 так       -1.000         -31.296         -78.433
+  Cmpd 3 RMS z-score [with_cc]  1.354  2.160  4.177         зростання                 так        1.000          59.485          93.398
+  Cmpd 3   RMS z-score [morph]  1.334  1.999  4.032         зростання                 так        1.000          49.891         101.700
+  Cmpd 3      %|z|>2 [with_cc]  9.524 28.571 52.381         зростання                 так        1.000         200.000          83.333
+  Cmpd 3            % від DMSO 77.326 39.679 12.275          спадання                 так       -1.000         -48.686         -69.065
+
+Немонотонних комбінацій сполука x метрика: 0 з 16
+Усі сполуки монотонні за всіма чотирма метриками — доза-відповідь поводиться очікувано.
+
+================================================================================================
+ПУНКТ 2. ДРАЙВЕРНІ ОЗНАКИ, КЛІТИННІ СТРУКТУРИ ТА ВПЛИВ ЩІЛЬНОСТІ КЛІТИН
+================================================================================================
+2.1 ТОП-8 ОЗНАК ЗА |z| (набір F_morph, без кількості клітин)
+
+  Piperine EC90:
+    - z =    -9.58  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +8.90  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -8.53  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -6.17  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -5.17  Nuclei High Grey Level Run Emphasis wv1    [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +5.14  Nuclei Intensity CV wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +4.15  Nuclei Low Grey Level Run Emphasis wv1     [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +3.74  Nuclei Skewness wv1                        [Nuclei/wv1 DNA (ядро), texture]
+
+  Cmpd 1 EC90:
+    + z =   +10.76  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +6.91  Nuclei Area wv1                            [Nuclei/wv1 DNA (ядро), morphometry]
+    + z =    +6.17  Nuclei Total Intensity wv2                 [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    - z =    -5.83  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -5.56  Nuclei Elongation wv1                      [Nuclei/wv1 DNA (ядро), morphometry]
+    + z =    +4.20  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -4.14  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +3.64  Nuclei Form Factor wv1                     [Nuclei/wv1 DNA (ядро), morphometry]
+
+  Cmpd 2 EC90:
+    + z =   +17.58  Nuclei High Grey Level Run Emphasis wv1    [Nuclei/wv1 DNA (ядро), texture]
+    + z =   +11.06  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    - z =   -10.36  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +7.80  Nuclei Intensity CV wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +7.56  Nuclei Kurtosis wv1                        [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +5.80  Nuclei Skewness wv1                        [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +5.28  Nuclei Intensity wv2                       [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    + z =    +5.18  Nuclei Intensity SD wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+
+  Cmpd 3 EC90:
+    + z =   +12.77  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +6.26  Nuclei Area wv1                            [Nuclei/wv1 DNA (ядро), morphometry]
+    + z =    +4.86  Nuclei Total Intensity wv2                 [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    - z =    -4.63  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -4.46  Nuclei Elongation wv1                      [Nuclei/wv1 DNA (ядро), morphometry]
+    - z =    -3.92  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +3.35  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +2.74  Nuclei Form Factor wv1                     [Nuclei/wv1 DNA (ядро), morphometry]
+
+  Piperine EC50:
+    + z =    +7.87  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -6.31  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -6.21  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +5.27  Nuclei Low Grey Level Run Emphasis wv1     [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -3.95  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +3.16  Nuclei Intensity CV wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -3.06  Nuclei High Grey Level Run Emphasis wv1    [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -2.72  Nuclei Intensity wv2                       [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+
+  Cmpd 1 EC50:
+    + z =   +10.05  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +4.65  Nuclei Area wv1                            [Nuclei/wv1 DNA (ядро), morphometry]
+    + z =    +4.24  Nuclei Total Intensity wv2                 [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    - z =    -3.80  Nuclei Elongation wv1                      [Nuclei/wv1 DNA (ядро), morphometry]
+    - z =    -3.61  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -3.17  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +2.43  Nuclei High Grey Level Run Emphasis wv1    [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +2.35  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+
+  Cmpd 2 EC50:
+    + z =   +11.47  Nuclei High Grey Level Run Emphasis wv1    [Nuclei/wv1 DNA (ядро), texture]
+    + z =   +10.69  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    - z =    -8.95  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +5.00  Nuclei Skewness wv1                        [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +4.88  Nuclei Kurtosis wv1                        [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +4.42  Nuclei Intensity CV wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +2.82  Nuclei Intensity wv2                       [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    + z =    +2.27  Nuclei Intensity SD wv1                    [Nuclei/wv1 DNA (ядро), intensity]
+
+  Cmpd 3 EC50:
+    + z =    +4.33  Nuclei Area wv1                            [Nuclei/wv1 DNA (ядро), morphometry]
+    - z =    -3.99  Nuclei Elongation wv1                      [Nuclei/wv1 DNA (ядро), morphometry]
+    + z =    +3.90  Nuclei Grey Level Non uniformity wv1       [Nuclei/wv1 DNA (ядро), texture]
+    + z =    +2.74  Nuclei Total Intensity wv2                 [Nuclei/wv2 ER (ендопл. ретикулум), intensity]
+    - z =    -2.61  Nuclei Intensity wv1                       [Nuclei/wv1 DNA (ядро), intensity]
+    + z =    +1.74  Nuclei Total Intensity wv1                 [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -1.71  Nuclei Max Intensity wv1                   [Nuclei/wv1 DNA (ядро), intensity]
+    - z =    -1.41  Nuclei Energy wv1                          [Nuclei/wv1 DNA (ядро), texture]
+
+2.2 АГРЕГОВАНИЙ ВНЕСОК У ПОВНУ ЕНЕРГІЮ ЕФЕКТУ, %  (sum p^2 по групі / sum p^2 всього)
+
+  За об'єктами:
+               Nuclei
+Умова                
+DMSO 0.1%      100.00
+Piperine EC20  100.00
+Piperine EC50  100.00
+Piperine EC90  100.00
+Cmpd 1 EC20    100.00
+Cmpd 1 EC50    100.00
+Cmpd 1 EC90    100.00
+Cmpd 2 EC20    100.00
+Cmpd 2 EC50    100.00
+Cmpd 2 EC90    100.00
+Cmpd 3 EC20    100.00
+Cmpd 3 EC50    100.00
+Cmpd 3 EC90    100.00
+
+  За каналами (структурами):
+               wv1 DNA (ядро)  wv2 ER (ендопл. ретикулум)
+Умова                                                    
+DMSO 0.1%               87.44                       12.56
+Piperine EC20           95.21                        4.79
+Piperine EC50           95.99                        4.01
+Piperine EC90           97.01                        2.99
+Cmpd 1 EC20             90.57                        9.43
+Cmpd 1 EC50             89.01                       10.99
+Cmpd 1 EC90             86.51                       13.49
+Cmpd 2 EC20             99.39                        0.61
+Cmpd 2 EC50             97.57                        2.43
+Cmpd 2 EC90             95.11                        4.89
+Cmpd 3 EC20             96.43                        3.57
+Cmpd 3 EC50             90.31                        9.69
+Cmpd 3 EC90             92.49                        7.51
+
+  За родинами ознак:
+               intensity  morphometry  texture
+Умова                                         
+DMSO 0.1%          43.66        28.46    27.89
+Piperine EC20      36.75         1.45    61.79
+Piperine EC50      34.30         0.34    65.36
+Piperine EC90      45.71         0.10    54.19
+Cmpd 1 EC20        19.05        16.12    64.83
+Cmpd 1 EC50        21.69        21.55    56.76
+Cmpd 1 EC90        25.12        29.86    45.02
+Cmpd 2 EC20        12.96         3.27    83.78
+Cmpd 2 EC50        10.08         0.46    89.46
+Cmpd 2 EC90        16.76         0.14    83.10
+Cmpd 3 EC20        17.50        17.35    65.15
+Cmpd 3 EC50        27.47        49.52    23.00
+Cmpd 3 EC90        16.61        24.17    59.22
+
+2.3 ПЕРЕКРИТТЯ АКТИВНИХ ОЗНАК (|z| > 2.0) МІЖ СПОЛУКАМИ
+
+  EC90 — кількість активних ознак: Piperine=10, Cmpd 1=11, Cmpd 2=10, Cmpd 3=10
+  Індекси Жаккара:
+          Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+Piperine     1.000   0.312   0.538   0.250
+Cmpd 1       0.312   1.000   0.235   0.909
+Cmpd 2       0.538   0.235   1.000   0.176
+Cmpd 3       0.250   0.909   0.176   1.000
+  Спільні для ВСІХ 4 сполук (2): ['Nuclei Energy wv1', 'Nuclei Grey Level Non uniformity wv1']
+    -> це кандидат на загальний цитотоксичний/стресовий підпис, а не на механізм.
+  Унікальні для Piperine (1): ['Nuclei Max Intensity wv1']
+  Унікальні для Cmpd 1 (0): немає
+  Унікальні для Cmpd 2 (2): ['Nuclei Intensity SD wv1', 'Nuclei Kurtosis wv1']
+  Унікальні для Cmpd 3 (0): немає
+
+  EC50 — кількість активних ознак: Piperine=9, Cmpd 1=9, Cmpd 2=9, Cmpd 3=5
+  Індекси Жаккара:
+          Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+Piperine     1.000   0.500   0.636   0.167
+Cmpd 1       0.500   1.000   0.385   0.556
+Cmpd 2       0.636   0.385   1.000   0.167
+Cmpd 3       0.167   0.556   0.167   1.000
+  Спільні для ВСІХ 4 сполук (2): ['Nuclei Grey Level Non uniformity wv1', 'Nuclei Intensity wv1']
+    -> це кандидат на загальний цитотоксичний/стресовий підпис, а не на механізм.
+  Унікальні для Piperine (1): ['Nuclei Low Grey Level Run Emphasis wv1']
+  Унікальні для Cmpd 1 (0): немає
+  Унікальні для Cmpd 2 (2): ['Nuclei Intensity SD wv1', 'Nuclei Kurtosis wv1']
+  Унікальні для Cmpd 3 (0): немає
+
+2.4 КОНФАУНДИНГ ЩІЛЬНОСТІ КЛІТИН (Nuclei Count)
+  R² пояснення z через ln(N): медіана = 0.119, max = 0.415 (Nuclei Grey Level Non uniformity wv1)
+  Ознак із R² > 0.5 (сильно залежні від щільності): 0 з 20
+
+  Топ-5 найбільш залежних від щільності ознак:
+    Nuclei Grey Level Non uniformity wv1       R² = 0.415, r(ln N) = -0.644
+    Nuclei Total Intensity wv2                 R² = 0.359, r(ln N) = -0.599
+    Nuclei Area wv1                            R² = 0.341, r(ln N) = -0.584
+    Nuclei Major Axis wv1                      R² = 0.294, r(ln N) = -0.542
+    Nuclei Chord Ratio wv1                     R² = 0.266, r(ln N) = -0.516
+
+  ЩО ЗМІНЮЄТЬСЯ ПІСЛЯ ПОПРАВКИ НА ЩІЛЬНІСТЬ (топ-драйвери до і після):
+    Piperine EC90: RMS 4.409 -> 3.457 (-21.6 %); збереглося 5/8 топ-драйверів
+      зникли (були ефектом щільності): ['Nuclei Energy wv1', 'Nuclei Grey Level Non uniformity wv1', 'Nuclei Skewness wv1']
+      з'явилися (ховалися за щільністю): ['Nuclei Area wv1', 'Nuclei Intensity wv2', 'Nuclei Total Intensity wv2']
+    Cmpd 1 EC90: RMS 4.122 -> 1.872 (-54.6 %); збереглося 4/8 топ-драйверів
+      зникли (були ефектом щільності): ['Nuclei Energy wv1', 'Nuclei Form Factor wv1', 'Nuclei Grey Level Non uniformity wv1', 'Nuclei Intensity wv1']
+      з'явилися (ховалися за щільністю): ['Nuclei High Grey Level Run Emphasis wv1', 'Nuclei Intensity CV wv1', 'Nuclei Intensity SD wv1', 'Nuclei Skewness wv1']
+    Cmpd 2 EC90: RMS 6.183 -> 4.364 (-29.4 %); збереглося 7/8 топ-драйверів
+      зникли (були ефектом щільності): ['Nuclei Grey Level Non uniformity wv1']
+      з'явилися (ховалися за щільністю): ['Nuclei Area wv1']
+    Cmpd 3 EC90: RMS 4.032 -> 1.564 (-61.2 %); збереглося 3/8 топ-драйверів
+      зникли (були ефектом щільності): ['Nuclei Elongation wv1', 'Nuclei Form Factor wv1', 'Nuclei Grey Level Non uniformity wv1', 'Nuclei Intensity wv1', 'Nuclei Total Intensity wv2']
+      з'явилися (ховалися за щільністю): ['Nuclei High Grey Level Run Emphasis wv1', 'Nuclei Intensity CV wv1', 'Nuclei Kurtosis wv1', 'Nuclei Low Grey Level Run Emphasis wv1', 'Nuclei Skewness wv1']
+
+  РИЗИК SURVIVOR BIAS (< 25 % клітин від DMSO): 4 умов
+    Piperine EC90     21.2 % від DMSO (N = 645) — профіль описує тих, хто вижив,
+    Cmpd 1 EC90       11.0 % від DMSO (N = 336) — профіль описує тих, хто вижив,
+    Cmpd 2 EC90       14.0 % від DMSO (N = 426) — профіль описує тих, хто вижив,
+    Cmpd 3 EC90       12.3 % від DMSO (N = 373) — профіль описує тих, хто вижив,
+    а не середню клітину популяції. Порівняння механізмів на цих дозах менш надійне,
+    тому ключові висновки дублюємо на EC50 і на Z_res.
+
+================================================================================================
+ПУНКТ 3. ПОРІВНЯННЯ СПОЛУК МІЖ СОБОЮ ТА НАДІЙНІСТЬ РОЗРІЗНЕННЯ
+================================================================================================
+3.1 КОСИНУСНА ПОДІБНІСТЬ (головна міра для MoA: порівнює НАПРЯМОК зсуву, не амплітуду)
+
+  EC90:
+               Piperine EC90  Cmpd 1 EC90  Cmpd 2 EC90  Cmpd 3 EC90
+Piperine EC90          1.000        0.409        0.292        0.431
+Cmpd 1 EC90            0.409        1.000        0.398        0.965
+Cmpd 2 EC90            0.292        0.398        1.000        0.461
+Cmpd 3 EC90            0.431        0.965        0.461        1.000
+
+  EC50:
+               Piperine EC50  Cmpd 1 EC50  Cmpd 2 EC50  Cmpd 3 EC50
+Piperine EC50          1.000        0.429        0.497        0.339
+Cmpd 1 EC50            0.429        1.000        0.581        0.913
+Cmpd 2 EC50            0.497        0.581        1.000        0.374
+Cmpd 3 EC50            0.339        0.913        0.374        1.000
+
+  ТРИ РОЗПОДІЛИ КОСИНУСНОЇ ПОДІБНОСТІ — за чим групуються дані?
+                          Група  n  медіана   min   max
+ (а) одна сполука, EC50 vs EC90  4    0.965 0.909 0.978
+(б) різні сполуки, та сама доза 18    0.446 0.187 0.965
+  (в) різні сполуки, різні дози 36    0.495 0.180 0.984
+  -> Дані групуються переважно за СПОЛУКОЮ (MoA).
+
+3.2 ВАЛІДАЦІЯ РОЗРІЗНЕННЯ СПОЛУК
+  НЕ використовуємо наївний random k-fold: 4 реплікати однієї лунки майже ідентичні,
+  тож випадковий розкид їх між train і test дав би фальшиві 95-100 %.
+
+            Схема                  Набір               Простір   Метрика  Класів  n  Точність                       Правильно
+             LOWO              EC50+EC90               F_morph    cosine       4 32     0.719                           23/32
+             LOWO              EC50+EC90               F_morph euclidean       4 32     0.781                           25/32
+             LOWO                   EC20               F_morph    cosine       4 16     0.688                           11/16
+             LOWO                   EC20               F_morph euclidean       4 16     0.625                           10/16
+             LOWO                   EC50               F_morph    cosine       4 16     0.875                           14/16
+             LOWO                   EC50               F_morph euclidean       4 16     0.938                           15/16
+             LOWO                   EC90               F_morph    cosine       4 16     0.750                           12/16
+             LOWO                   EC90               F_morph euclidean       4 16     0.750                           12/16
+             LOWO    усі дози (48 лунок)               F_morph    cosine       4 48     0.729                           35/48
+             LOWO    усі дози (48 лунок)               F_morph euclidean       4 48     0.729                           35/48
+             LOWO     13 умов (52 лунки)               F_morph    cosine      13 52     0.250                           13/52
+             LOWO     13 умов (52 лунки)               F_morph euclidean      13 52     0.635                           33/52
+             LOWO              EC50+EC90 Z_res (без щільності)    cosine       4 32     0.844                           27/32
+             LOWO              EC50+EC90 Z_res (без щільності) euclidean       4 32     0.844                           27/32
+             LOWO              EC50+EC90             F_with_cc    cosine       4 32     0.750                           24/32
+             LOWO              EC50+EC90             F_with_cc euclidean       4 32     0.781                           25/32
+   LOWO (kNN k=3)              EC50+EC90               F_morph    cosine       4 32     0.625                           20/32
+   LOWO (kNN k=3)              EC50+EC90               F_morph euclidean       4 32     0.656                           21/32
+LODO (всі 3 дози) тест на залишеній дозі               F_morph    cosine       4 48     0.750 EC20:0.75; EC50:0.81; EC90:0.69
+LODO (всі 3 дози) тест на залишеній дозі               F_morph euclidean       4 48     0.729 EC20:0.50; EC50:0.94; EC90:0.75
+LODO (всі 3 дози) тест на залишеній дозі Z_res (без щільності)    cosine       4 48     0.750 EC20:0.69; EC50:0.81; EC90:0.75
+LODO (всі 3 дози) тест на залишеній дозі Z_res (без щільності) euclidean       4 48     0.729 EC20:0.50; EC50:0.94; EC90:0.75
+LODO EC50 -> EC90                   EC90               F_morph    cosine       4 16     0.688                           11/16
+LODO EC50 -> EC90                   EC90               F_morph euclidean       4 16     0.750                           12/16
+LODO EC90 -> EC50                   EC50               F_morph    cosine       4 16     0.625                           10/16
+LODO EC90 -> EC50                   EC50               F_morph euclidean       4 16     0.750                           12/16
+
+  МАТРИЦІ ПЛУТАНИНИ (LOWO, EC50+EC90, рядок = істина, стовпець = передбачення):
+
+    LOWO_EC50+EC90_cosine:
+                Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+      Piperine         8       0       0       0
+      Cmpd 1           0       3       0       5
+      Cmpd 2           0       0       8       0
+      Cmpd 3           0       4       0       4
+
+    LOWO_EC50+EC90_euclidean:
+                Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+      Piperine         8       0       0       0
+      Cmpd 1           0       5       0       3
+      Cmpd 2           0       0       8       0
+      Cmpd 3           0       4       0       4
+
+    LOWO_Zres_cosine:
+                Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+      Piperine         8       0       0       0
+      Cmpd 1           0       5       0       3
+      Cmpd 2           0       0       8       0
+      Cmpd 3           0       2       0       6
+
+    LOWO_Zres_euclidean:
+                Piperine  Cmpd 1  Cmpd 2  Cmpd 3
+      Piperine         8       0       0       0
+      Cmpd 1           0       5       0       3
+      Cmpd 2           0       0       8       0
+      Cmpd 3           0       2       0       6
+
+  ПЕРМУТАЦІЙНІ ТЕСТИ (N = 2000, seed = 42, випадкове вгадування = 25 %)
+          Схема               Простір  Точність  Нуль: середнє  Нуль: SD  p-value
+ LOWO EC50+EC90               F_morph    0.7188         0.2505    0.1011   0.0005
+ LOWO EC50+EC90 Z_res (без щільності)    0.8438         0.2494    0.0985   0.0005
+LODO (всі дози)               F_morph    0.7500         0.2477    0.0753   0.0005
+
+  SILHOUETTE (4 сполуки на EC50+EC90; > 0.5 — чіткі кластери, ~0 — кластери злиті):
+              Простір   Метрика  Silhouette
+              F_morph    cosine       0.420
+              F_morph euclidean       0.260
+Z_res (без щільності)    cosine       0.449
+Z_res (без щільності) euclidean       0.255
+
+3.3 ВЕРДИКТ ПО КОЖНІЙ ПАРІ СПОЛУК (LOWO на двох класах, EC50+EC90, 16 лунок)
+              Пара  LOWO cosine  LOWO на Z_res  p-value  cos подібність EC90                           Вердикт
+Piperine vs Cmpd 1       1.0000         1.0000   0.0005               0.4088              Надійно розрізнювані
+Piperine vs Cmpd 2       1.0000         1.0000   0.0005               0.2921              Надійно розрізнювані
+Piperine vs Cmpd 3       1.0000         1.0000   0.0005               0.4312              Надійно розрізнювані
+  Cmpd 1 vs Cmpd 2       1.0000         1.0000   0.0005               0.3983              Надійно розрізнювані
+  Cmpd 1 vs Cmpd 3       0.4375         0.6875   0.6882               0.9651 Нерозрізнювані (подібний фенотип)
+  Cmpd 2 vs Cmpd 3       1.0000         1.0000   0.0005               0.4611              Надійно розрізнювані
+  Мінімально досяжне p за 2000 перестановок дорівнює 1/(N+1) = 0.0005; нуля воно прийняти не може.
+
+================================================================================================
+ПУНКТ 4. ВІЗУАЛІЗАЦІЇ ТА ОЦІНКА ЇХНІХ ВТРАТ
+================================================================================================
+ЯКІСТЬ І ВТРАТИ 2D-ПРОЄКЦІЇ PCA:
+              EVR1 %  EVR2 %  EVR3 %  Кумулятивно PC1-2 %  Кумулятивно PC1-3 %  Loss_2D %  Шепард (Пірсон)  Шепард (Спірмен)  r(PC1, Nuclei Count)  r(PC2, Nuclei Count)  r(PC3, Nuclei Count)
+raw           39.960  25.600  18.176               65.560               83.736     34.440            0.936             0.922                -0.249                -0.242                -0.723
+standardized  37.060  22.334  15.767               59.394               75.161     40.606            0.923             0.919                -0.316                -0.277                -0.733
+
+Топ-5 навантажень PC1 і PC2 (сирий PCA):
+  PC1: Nuclei High Grey Level Run Emphasis wv1 (+0.71); Nuclei Kurtosis wv1 (+0.33); Nuclei Energy wv1 (-0.27); Nuclei Grey Level Non uniformity wv1 (+0.25); Nuclei Skewness wv1 (+0.24)
+  PC2: Nuclei Total Intensity wv1 (+0.49); Nuclei Total Intensity wv2 (+0.35); Nuclei Area wv1 (+0.33); Nuclei Low Grey Level Run Emphasis wv1 (-0.31); Nuclei Elongation wv1 (-0.26)
+
+ОБҐРУНТУВАННЯ ВИБОРУ ВІЗУАЛІЗАЦІЙ
+  Heatmap (рис. 4) — головний огляд: зберігає КОЖНУ ознаку і знак її зміни, тобто єдине
+    представлення, з якого видно, ЩО саме змінилось, а не лише наскільки умови різні.
+  PCA (рис. 5) — геометрія: показує взаємне розташування 52 ЛУНОК, тож видно розкид
+    реплікатів і дозові траєкторії, чого теплокарта медіан не передає.
+  ЧОМУ НЕ UMAP/t-SNE: на 52 точках вони майже повністю визначаються гіперпараметрами
+    (perplexity/n_neighbors порівнянні з розміром вибірки), не зберігають глобальних
+    відстаней і малюють «чіткі кластери» навіть із випадкового шуму. Для висновку про
+    роздільність сполук це небезпечно: картинка переконує сильніше, ніж дозволяють дані.
+
+  ЧОГО НЕ ПЕРЕДАЄ КОЖНА З НИХ:
+    PCA (raw): у 2D втрачено 34.4 % дисперсії; кореляція Шепарда Пірсон 0.936 / Спірмен 0.922 — саме настільки 2D-відстані відповідають справжнім.
+      r(PC1,N) = -0.249, r(PC2,N) = -0.242, r(PC3,N) = -0.723  <-- одна з осей фактично є віссю загибелі клітин
+    PCA (standardized): у 2D втрачено 40.6 % дисперсії; кореляція Шепарда Пірсон 0.923 / Спірмен 0.919 — саме настільки 2D-відстані відповідають справжнім.
+      r(PC1,N) = -0.316, r(PC2,N) = -0.277, r(PC3,N) = -0.733  <-- одна з осей фактично є віссю загибелі клітин
+    PCA (сирий) додатково домінується ознаками з найбільшою дисперсією — стандартизований варіант поруч показує, наскільки картина від цього залежить.
+    Heatmap: показує МЕДІАНУ по 4 реплікатах, тож розкид і викиди всередині умови сховані;
+      крім того, порядок рядків і стовпців залежить від алгоритму кластеризації.
+  збережено fig1: output_main/example_fig1_dose_response.png
+  збережено fig2: output_main/example_fig2_feature_structures.png
+  збережено fig3: output_main/example_fig3_similarity_and_validation.png
+  збережено fig4: output_main/example_fig4_heatmap_profiles.png
+  збережено fig5: output_main/example_fig5_pca_raw_vs_std.png
+
+================================================================================================
+ПУНКТ 5. НЕЗАЛЕЖНА ПЕРЕВІРКА ФОРМУЛ
+================================================================================================
+                                                          Перевірка Статус                                                                                 Деталі
+          1.1 Метадані Row/Column/WELL LABEL/Z/T відсутні в ознаках   PASS                                                                           протікань: 0
+                    1.2 Нефенотипові колонки вилучено (режим clean)   PASS                                                                       знайдено: жодної
+                            2.1 mean(z_DMSO) == 0 для кожної ознаки   PASS                                                                  max|delta| = 4.41e-15
+                      2.2 SD(z_DMSO, ddof=1) == 1 для кожної ознаки   PASS                                                                  max|delta| = 2.22e-16
+                            2.3 Межа Самуельсона max|z_DMSO| <= 1.5   PASS                                                                          факт 1.440432
+        3.1 Тотожність Euclid_c == sqrt(F) * RMS_c для всіх 13 умов   PASS                                              max|delta| = 3.55e-15, sqrt(F) = 4.582576
+                                            4.1 Жаккар: 0 <= J <= 1   PASS                                                                                       
+                         4.2 Жаккар: симетричність J(a,b) == J(b,a)   PASS                                                                                       
+                                       4.3 Жаккар: діагональ == 1.0   PASS                                                                                       
+5.1 Косинус вручну для найсхожішої пари (Cmpd 1 EC90 ~ Cmpd 3 EC90)   PASS u·v = 320.861753, ||u|| = 18.435211, ||v|| = 18.033327 -> 0.96514811, delta = 1.11e-16
+        6.1 Кореляція кожного стовпця Z_res з ln(Nuclei Count) == 0   PASS                                                                      max|r| = 3.16e-16
+              7.1 Сума матриці плутанини LOWO EC50+EC90 == 32 лунки   PASS                                                                  матриць перевірено: 4
+                                  7.2 Оброблених лунок усього == 48   PASS                                                                                факт 48
+        7.3 Сума часток внеску по об'єктах/каналах/родинах == 100 %   PASS                                                                  max|delta| = 2.84e-14
+                                                8.1 sum(EVR) == 1.0   PASS                                                                       delta = 0.00e+00
+                         8.2 Loss_2D == (1 - (EVR1 + EVR2)) * 100 %   PASS                                                                 34.4403 % vs 34.4403 %
+     8.3 Кореляція Шепарда (Пірсон) збігається з ручним розрахунком   PASS                                               вручну 0.93643989 vs пайплайн 0.93643989
+
+ПІДСУМОК: 17/17 PASS
+
+================================================================================================
+РЕГРЕСІЙНА ЗВІРКА З ОРІЄНТИРАМИ example_4T1.xlsx
+================================================================================================
+                             Показник  Очікувано  Фактично  Відхилення  Допуск Статус                                                      Примітка
+                            F_with_cc   21.00000 21.000000    0.000000  0.0000   PASS                                                              
+                              F_morph   20.00000 20.000000    0.000000  0.0000   PASS                                                              
+                    RMS Piperine EC20    2.26700  2.266512   -0.000488  0.0005   PASS                                                              
+                    RMS Piperine EC50    3.33900  3.339470    0.000470  0.0005   PASS                                                              
+                    RMS Piperine EC90    4.48500  4.485035    0.000035  0.0005   PASS                                                              
+                      RMS Cmpd 1 EC20    1.68300  1.683158    0.000158  0.0005   PASS                                                              
+                      RMS Cmpd 1 EC50    3.28700  3.286515   -0.000485  0.0005   PASS                                                              
+                      RMS Cmpd 1 EC90    4.26800  4.267767   -0.000233  0.0005   PASS                                                              
+                      RMS Cmpd 2 EC20    1.80800  1.807875   -0.000125  0.0005   PASS                                                              
+                      RMS Cmpd 2 EC50    4.52500  4.524977   -0.000023  0.0005   PASS                                                              
+                      RMS Cmpd 2 EC90    6.18900  6.188774   -0.000226  0.0005   PASS                                                              
+                      RMS Cmpd 3 EC20    1.35400  1.354134    0.000134  0.0005   PASS                                                              
+                      RMS Cmpd 3 EC50    2.16000  2.159635   -0.000365  0.0050   PASS                                                              
+                      RMS Cmpd 3 EC90    4.17700  4.176690   -0.000310  0.0005   PASS                                                              
+         cos(Cmpd 1, Cmpd 3) EC90 raw    0.96500  0.965148    0.000148  0.0005   PASS                                                              
+cos(Cmpd 1, Cmpd 3) EC90 residualized    0.84000  0.839965   -0.000035  0.0050   PASS                                                              
+      LOWO EC50+EC90 cosine (F_morph)    0.71875  0.718750    0.000000  0.0050   PASS                                                              
+        LOWO EC50+EC90 cosine (Z_res)    0.84375  0.843750    0.000000  0.0050   PASS                                                              
+                       PCA raw EVR1 %   40.00000 39.959991   -0.040009  0.5000   PASS                                                              
+                       PCA raw EVR2 %   25.60000 25.599721   -0.000279  0.0500   PASS                                                              
+                       PCA raw EVR3 %   18.20000 18.175795   -0.024205  0.0500   PASS                                                              
+               |r(PC3, Nuclei Count)|    0.72300  0.723265    0.000265  0.0005   PASS порівнюється МОДУЛЬ: знак головної компоненти в SVD довільний
+Регресія: 22/22 PASS
+
+================================================================================================
+ІНТЕРПРЕТАЦІЯ РЕЗУЛЬТАТІВ ЗА ЧОТИРМА ПИТАННЯМИ MAIN PROBLEM
+================================================================================================
+
+1. МІРА ВІДМІННОСТІ ВІД КОНТРОЛЮ ТА ЇЇ ОБҐРУНТУВАННЯ
+   ЩО ПІДТВЕРДЖУЮТЬ ДАНІ:
+   - Основна міра — RMS z-score профілю. Контроль DMSO дає 0.175, тобто це
+     рівень шуму самої нормалізації; усе, що істотно вище, є реальним зсувом.
+   - Найсильніша умова: Cmpd 2 EC90 з RMS = 6.189 (35x над шумом контролю).
+   - Усі 12 оброблених умов перевищують шум контролю, тобто жодна зі сполук
+     не є повністю неактивною навіть на EC20.
+   ОБМЕЖЕННЯ:
+   - RMS не має знака і не розрізняє «одна ознака зсунулась на 10 SD» від «десять ознак
+     по 3 SD». Тому поряд наведено %|z|>2 і частку топ-5 ознак.
+   - Відстань Махаланобіса незастосовна: 4 контрольні лунки проти десятків ознак дають
+     сингулярну коваріаційну матрицю.
+
+2. ЗАЛЕЖНІСТЬ ВІД КОНЦЕНТРАЦІЇ ТА МОНОТОННІСТЬ
+   ЩО ПІДТВЕРДЖУЮТЬ ДАНІ:
+   - Piperine: RMS 2.27 -> 3.34 -> 4.49, клітин 81% -> 57% -> 21%
+   - Cmpd 1: RMS 1.68 -> 3.29 -> 4.27, клітин 76% -> 47% -> 11%
+   - Cmpd 2: RMS 1.81 -> 4.52 -> 6.19, клітин 95% -> 65% -> 14%
+   - Cmpd 3: RMS 1.35 -> 2.16 -> 4.18, клітин 77% -> 40% -> 12%
+   - Усі сполуки строго монотонні за всіма чотирма метриками (Спірмен rho = 1.0),
+     тобто доза-відповідь поводиться як очікувано і дані внутрішньо узгоджені.
+   ОБМЕЖЕННЯ:
+   - Три точки на криву не дозволяють оцінити ні EC50 морфологічної відповіді, ні плато:
+     з трьох точок монотонність перевіряється, а форма кривої — ні.
+   - Номінальні EC20/EC50/EC90 походять із окремого тесту життєздатності й не зобов'язані
+     відтворюватись у Cell Painting (інша кінцева точка, інший час фіксації).
+
+3. ОЗНАКИ ТА КЛІТИННІ СТРУКТУРИ, ЩО ЗУМОВЛЮЮТЬ ВІДПОВІДЬ
+   ЩО ПІДТВЕРДЖУЮТЬ ДАНІ:
+   - Середній внесок у енергію ефекту за об'єктами: Nuclei 100%
+   - За каналами: wv1 DNA (ядро) 94%, wv2 ER (ендопл. ретикулум) 6%
+   - За родинами ознак: texture 63%, intensity 24%, morphometry 14%
+   - Домінують ТЕКСТУРНІ ознаки, тобто змінюється не стільки розмір чи яскравість,
+     скільки ПРОСТОРОВИЙ РОЗПОДІЛ сигналу всередині об'єкта. Для каналу ДНК це типова
+     картина перебудови хроматину: конденсація, поява щільних вогнищ, апоптотична
+     фрагментація ядра.
+   - Спільних активних ознак (|z|>2.0) для всіх сполук на EC90: 2. Це радше загальний стресовий/цитотоксичний підпис, ніж механізм.
+   - Залежність від щільності клітин: медіана R²(ln N) = 0.12, ознак із R² > 0.5: 0 з 20.
+   ОБМЕЖЕННЯ:
+   - Щільність культури сама по собі пояснює мало: медіана R²(ln N) = 0.12, жодної ознаки з R² > 0.5.
+     Тобто драйвери не зводяться до ефекту щільності. Поправку Z_res усе одно
+     пораховано й продубльовано на ній ключові висновки — як перевірку, а не як
+     виправлення вже знайденого артефакту.
+   - Survivor bias на Piperine EC90, Cmpd 1 EC90, Cmpd 2 EC90, Cmpd 3 EC90: профіль описує тих, хто вижив.
+
+4. ЧИ МОЖНА РОЗРІЗНИТИ СПОЛУКИ ЗА ПРОФІЛЕМ І З ЯКОЮ НАДІЙНІСТЮ
+   ЩО ПІДТВЕРДЖУЮТЬ ДАНІ:
+   - LOWO (EC50+EC90, cosine, F_morph): 71.9 % проти 25 % випадкового вгадування.
+   - Після поправки на щільність (Z_res): 84.4 % — КРАЩЕ, тобто щільність клітин радше МАСКУВАЛА відмінності між сполуками, ніж створювала їх.
+   - LODO (навчання на двох дозах, тест на третій): 75.0 % — профіль ідентифікує сполуку навіть на незнайомій концентрації.
+   - Дані групуються за СПОЛУКОЮ (MoA).
+     Piperine vs Cmpd 1     LOWO 100.0 % (Z_res 100.0 %), p = 0.0005, cos EC90 = 0.409 -> Надійно розрізнювані
+     Piperine vs Cmpd 2     LOWO 100.0 % (Z_res 100.0 %), p = 0.0005, cos EC90 = 0.292 -> Надійно розрізнювані
+     Piperine vs Cmpd 3     LOWO 100.0 % (Z_res 100.0 %), p = 0.0005, cos EC90 = 0.431 -> Надійно розрізнювані
+     Cmpd 1 vs Cmpd 2       LOWO 100.0 % (Z_res 100.0 %), p = 0.0005, cos EC90 = 0.398 -> Надійно розрізнювані
+     Cmpd 1 vs Cmpd 3       LOWO  43.8 % (Z_res  68.8 %), p = 0.6882, cos EC90 = 0.965 -> Нерозрізнювані (подібний фенотип)
+     Cmpd 2 vs Cmpd 3       LOWO 100.0 % (Z_res 100.0 %), p = 0.0005, cos EC90 = 0.461 -> Надійно розрізнювані
+   ОБМЕЖЕННЯ:
+   - Валідація чесна щодо структури даних (LOWO/LODO), але 4 реплікати на умову — це мало:
+     довірчий інтервал точності широкий, і різниця в кілька відсотків не є значущою.
+   - Висока косинусна подібність не доводить спільного механізму: різні механізми можуть
+     сходитись до однакового кінцевого фенотипу (наприклад, апоптозу).
+   - Усе сказане стосується однієї клітинної лінії, однієї часової точки й одного планшета;
+     батч-ефекти тут непідконтрольні, бо порівнювати нема з чим.
+
+================================================================================================
+ПЛАН 5 СЛАЙДІВ ДЛЯ ПОДАЧІ
+================================================================================================
+
+СЛАЙД 1 — «Усі чотири сполуки активні, ефект росте з дозою монотонно»
+  Візуал: рис. 1 (доза–відповідь, дві панелі).
+  - RMS контролю 0.17 задає поріг шуму; найсильніша умова — Cmpd 2 EC90 (RMS 6.19).
+  - Міра — RMS z-score: інваріантна до числа ознак, тож порівнянна між наборами.
+  - Монотонність перевірено Спірменом окремо за чотирма метриками.
+
+СЛАЙД 2 — «Відповідь зосереджена в текстурі хроматину, а не в розмірі ядра»
+  Візуал: рис. 4 (теплокарта профілів) + рис. 2 (внесок структур).
+  - Найбільший внесок дає родина «texture» (63 % енергії ефекту).
+  - Теплокарта зберігає знак кожної ознаки — видно, ЩО саме змінюється.
+  - Спільні для всіх сполук ознаки відокремлено як загальний стресовий підпис.
+
+СЛАЙД 3 — «Частину сигналу дає щільність культури; після поправки висновки не зникають»
+  Візуал: таблиця драйверів до/після Z_res + r(PC, Nuclei Count) із рис. 5.
+  - Медіана R²(ln N) = 0.12; |r(PC3, N)| = 0.72.
+  - Залишкові профілі Z_res ортогональні до ln(N) — перевірено формулою (PASS).
+  - Survivor bias на EC90 названо прямо як обмеження, лунки не вилучено.
+
+СЛАЙД 4 — «Сполуки розрізнювані, але перевіряти треба чесно»
+  Візуал: рис. 3 (косинусна матриця + стовпчики LOWO).
+  - LOWO 72 % проти 25 % випадкових; на Z_res 84 %.
+  - Наївний random k-fold дав би ~95-100 % і був би самообманом: реплікати корельовані.
+  - Вердикт по кожній із 6 пар окремо, з p-value пермутаційного тесту.
+
+СЛАЙД 5 — «Що ці дані сказати не можуть»
+  Візуал: рис. 5 (PCA raw vs standardized) із підписом втрат.
+  - У 2D втрачено 34 % дисперсії, кореляція Шепарда 0.92 — відстані на картинці наближені.
+  - UMAP/t-SNE свідомо не використано: на 52 точках вони малюють кластери з шуму.
+  - Один планшет, одна лінія, одна часова точка: батч-ефект непідконтрольний.
+
+================================================================================================
+ЕКСПОРТ
+================================================================================================
+  metrics          -> output_main/example_main_condition_metrics.csv
+  profiles_clean   -> output_main/example_main_condition_profiles_clean.csv
+  profiles_res     -> output_main/example_main_condition_profiles_residualized.csv
+  drivers          -> output_main/example_main_feature_drivers_and_density.csv
+  similarity       -> output_main/example_main_similarity_matrices.csv
+  validation       -> output_main/example_main_validation_summary.csv
+  checks           -> output_main/example_main_verification_checks.csv
+  regression       -> output_main/example_main_regression_check.csv
+  monotonicity     -> output_main/example_main_monotonicity.csv
+  pca_quality      -> output_main/example_main_pca_quality.csv
+  report           -> output_main/example_main_interpretation_and_slides.txt
+  fig1             -> output_main/example_fig1_dose_response.png
+  fig2             -> output_main/example_fig2_feature_structures.png
+  fig3             -> output_main/example_fig3_similarity_and_validation.png
+  fig4             -> output_main/example_fig4_heatmap_profiles.png
+  fig5             -> output_main/example_fig5_pca_raw_vs_std.png

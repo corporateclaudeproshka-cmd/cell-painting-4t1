@@ -1,0 +1,36 @@
+﻿Колонка,Статус,Етап вилучення,Причина,Var_52,mean_DMSO,std_DMSO,CV_DMSO_%,n_NaN,Об'єкт,Вимірювання,Канал,Родина,Вердикт,Чому
+Nuclei Nuclei Count wv1,залишено,,,922928.7209653093,3038.75,415.6179134734209,13.677265766299332,0,Nuclei,Nuclei Count,wv1,count,брати,Фенотипова ознака
+Nuclei Area wv1,залишено,,,813.9668212292609,187.0375,11.147120330680329,5.9598317613742315,0,Nuclei,Area,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Form Factor wv1,залишено,,,0.00034778567119155354,0.910925,0.013080360596456545,1.4359426513111995,0,Nuclei,Form Factor,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Elongation wv1,залишено,,,0.008767765501508295,1.4005,0.04467579508712375,3.189988938745002,0,Nuclei,Elongation,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Compactness wv1,вилучено,2c,|r|=0.9838 > 0.95 з «Nuclei Form Factor wv1»,0.00048775177601810045,1.09835,0.015369341777274236,1.3993118566280545,0,Nuclei,Compactness,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Chord Ratio wv1,залишено,,,0.000795722122926093,0.854075,0.03364742436898651,3.9396334477635464,0,Nuclei,Chord Ratio,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Gyration Radius wv1,вилучено,2c,|r|=0.9954 > 0.95 з «Nuclei Area wv1»,0.12083398906485675,5.609,0.17915914712902586,3.194137049902404,0,Nuclei,Gyration Radius,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Displacement wv1,залишено,,,0.07860962292609351,1.7277500000000001,0.292788177129246,16.946211959441236,0,Nuclei,Displacement,wv1,morphometry,уточнити,Похідна/композитна величина — інтерпретувати обережно
+Nuclei Diameter wv1,вилучено,2c,|r|=0.9996 > 0.95 з «Nuclei Area wv1»,1.1874576210407242,15.4265,0.46207250513312254,2.995316534101206,0,Nuclei,Diameter,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Perimeter wv1,вилучено,2c,|r|=0.9914 > 0.95 з «Nuclei Area wv1»,10.090443243966817,50.78775,1.7765504730610207,3.4979901119089165,0,Nuclei,Perimeter,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Intensity wv1,залишено,,,174029.7778393665,4303.1,149.2778393912951,3.469076697992031,0,Nuclei,Intensity,wv1,intensity,брати,Фенотипова ознака
+Nuclei Total Intensity wv1,залишено,,,17501314392.01018,804156.75,40375.55198693883,5.020855944682282,0,Nuclei,Total Intensity,wv1,intensity,брати,Фенотипова ознака
+Nuclei Intensity CV wv1,залишено,,,0.0015354332730015084,0.211675,0.01601652792170221,7.566565688769203,0,Nuclei,Intensity CV,wv1,intensity,брати,Фенотипова ознака
+Nuclei Light Flux wv1,вилучено,2c,|r|=1.0000 > 0.95 з «Nuclei Total Intensity wv1»,28870.897305744715,1032.12625,52.792120272978906,5.114889798896105,0,Nuclei,Light Flux,wv1,intensity,уточнити,Похідна/композитна величина — інтерпретувати обережно
+Nuclei Global Bckg Intensity wv1,залишено,,,111.15820135746617,275.34999999999997,9.637599977864463,3.500127102910646,0,Nuclei,Global Bckg Intensity,wv1,background,прибрати,"Фон зйомки, не властивість клітини"
+Nuclei Intensity-Bckg wv1,вилучено,2c,|r|=0.9997 > 0.95 з «Nuclei Intensity wv1»,175884.5256523379,4027.7500000000005,141.46736961810916,3.512317537536072,0,Nuclei,Intensity-Bckg,wv1,intensity,брати,Фенотипова ознака
+Nuclei Total Intensity-Bckg wv1,вилучено,2c,|r|=0.9989 > 0.95 з «Nuclei Total Intensity wv1»,15912425460.289589,752667.5,37096.406155673176,4.928657894179459,0,Nuclei,Total Intensity-Bckg,wv1,intensity,брати,Фенотипова ознака
+Nuclei Intensity/Global Bckg wv1,вилучено,2c,|r|=0.9533 > 0.95 з «Nuclei Intensity wv1»,2.637515194570137,15.63125,0.3206705214598516,2.0514707490434327,0,Nuclei,Intensity/Global Bckg,wv1,intensity,брати,Фенотипова ознака
+Nuclei Intensity SD wv1,залишено,,,34491.023876319756,911.7249999999999,87.61249435249898,9.609530763387973,0,Nuclei,Intensity SD,wv1,intensity,брати,Фенотипова ознака
+Nuclei Max Intensity wv1,залишено,,,813710.5290346907,8468.0,960.8229111895005,11.346515247868451,0,Nuclei,Max Intensity,wv1,intensity,брати,Фенотипова ознака
+Nuclei cg X wv1,залишено,,,3224.6053092006046,1032.9250000000002,34.08864669260628,3.3002054062595327,0,Nuclei,cg X,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування
+Nuclei cg Y wv1,залишено,,,4480.357809200602,1064.775,29.681237058676206,2.787559536867057,0,Nuclei,cg Y,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування
+Nuclei Major Axis wv1,залишено,,,0.5406020282805429,18.256999999999998,0.6954696255049536,3.809331355123809,0,Nuclei,Major Axis,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Minor Axis wv1,вилучено,2c,|r|=0.9844 > 0.95 з «Nuclei Area wv1»,2.0856707220965314,13.038,0.38016049242392347,2.9157884063807598,0,Nuclei,Minor Axis,wv1,morphometry,брати,Фенотипова ознака
+Nuclei Major Axis Angle wv1,залишено,,,171.17718868778283,83.0075,7.081955356161647,8.531705395490343,0,Nuclei,Major Axis Angle,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування
+Nuclei Skewness wv1,залишено,,,0.017003129604072402,0.649675,0.047039867842784897,7.240523006547103,0,Nuclei,Skewness,wv1,texture,брати,Фенотипова ознака
+Nuclei Kurtosis wv1,залишено,,,0.2785828467684766,3.1594750000000005,0.1716774373643781,5.433733052623555,0,Nuclei,Kurtosis,wv1,texture,брати,Фенотипова ознака
+Nuclei Energy wv1,залишено,,,3.993411719457014e-05,0.026115,0.0017927353401994387,6.8647725069861725,0,Nuclei,Energy,wv1,texture,брати,Фенотипова ознака
+Nuclei Entropy wv1,вилучено,2c,|r|=0.9669 > 0.95 з «Nuclei Energy wv1»,0.09034588122171945,5.370825,0.04633388788636957,0.8626959151782002,0,Nuclei,Entropy,wv1,texture,брати,Фенотипова ознака
+Nuclei Grey Level Non uniformity wv1,залишено,,,37839.73150452489,1386.75,42.1405189020417,3.0387971084940832,0,Nuclei,Grey Level Non uniformity,wv1,texture,брати,Фенотипова ознака
+Nuclei High Grey Level Run Emphasis wv1,залишено,,,1527.9316288084465,189.06750000000002,6.536234262427663,3.457090331457105,0,Nuclei,High Grey Level Run Emphasis,wv1,texture,брати,Фенотипова ознака
+Nuclei Low Grey Level Run Emphasis wv1,залишено,,,6.05974358974359e-06,0.01216,0.001019149972607892,8.381167537893848,0,Nuclei,Low Grey Level Run Emphasis,wv1,texture,брати,Фенотипова ознака
+Nuclei Run Length Non uniformity wv1,залишено,,,68915.30553544492,3723.9,219.60557066401265,5.897193014420705,0,Nuclei,Run Length Non uniformity,wv1,texture,брати,Фенотипова ознака
+Nuclei Intensity wv2,залишено,,,8130.909547511313,786.8999999999999,32.535109241146436,4.134592609117606,0,Nuclei,Intensity,wv2,intensity,брати,Фенотипова ознака
+Nuclei Total Intensity wv2,залишено,,,1097385289.1655357,147364.0,13466.288748822619,9.138112937232037,0,Nuclei,Total Intensity,wv2,intensity,брати,Фенотипова ознака

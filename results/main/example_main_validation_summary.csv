@@ -1,0 +1,56 @@
+﻿Схема,Набір,Простір,Метрика,Класів,n,Точність,Правильно,Блок,Нуль: середнє,Нуль: SD,p-value,Silhouette,Пара,LOWO cosine,LOWO на Z_res,cos подібність EC90,Вердикт,Істина,Piperine,Cmpd 1,Cmpd 2,Cmpd 3
+LOWO,EC50+EC90,F_morph,cosine,4.0,32.0,0.71875,23/32,validation,,,,,,,,,,,,,,
+LOWO,EC50+EC90,F_morph,euclidean,4.0,32.0,0.78125,25/32,validation,,,,,,,,,,,,,,
+LOWO,EC20,F_morph,cosine,4.0,16.0,0.6875,11/16,validation,,,,,,,,,,,,,,
+LOWO,EC20,F_morph,euclidean,4.0,16.0,0.625,10/16,validation,,,,,,,,,,,,,,
+LOWO,EC50,F_morph,cosine,4.0,16.0,0.875,14/16,validation,,,,,,,,,,,,,,
+LOWO,EC50,F_morph,euclidean,4.0,16.0,0.9375,15/16,validation,,,,,,,,,,,,,,
+LOWO,EC90,F_morph,cosine,4.0,16.0,0.75,12/16,validation,,,,,,,,,,,,,,
+LOWO,EC90,F_morph,euclidean,4.0,16.0,0.75,12/16,validation,,,,,,,,,,,,,,
+LOWO,усі дози (48 лунок),F_morph,cosine,4.0,48.0,0.7291666666666666,35/48,validation,,,,,,,,,,,,,,
+LOWO,усі дози (48 лунок),F_morph,euclidean,4.0,48.0,0.7291666666666666,35/48,validation,,,,,,,,,,,,,,
+LOWO,13 умов (52 лунки),F_morph,cosine,13.0,52.0,0.25,13/52,validation,,,,,,,,,,,,,,
+LOWO,13 умов (52 лунки),F_morph,euclidean,13.0,52.0,0.6346153846153846,33/52,validation,,,,,,,,,,,,,,
+LOWO,EC50+EC90,Z_res (без щільності),cosine,4.0,32.0,0.84375,27/32,validation,,,,,,,,,,,,,,
+LOWO,EC50+EC90,Z_res (без щільності),euclidean,4.0,32.0,0.84375,27/32,validation,,,,,,,,,,,,,,
+LOWO,EC50+EC90,F_with_cc,cosine,4.0,32.0,0.75,24/32,validation,,,,,,,,,,,,,,
+LOWO,EC50+EC90,F_with_cc,euclidean,4.0,32.0,0.78125,25/32,validation,,,,,,,,,,,,,,
+LOWO (kNN k=3),EC50+EC90,F_morph,cosine,4.0,32.0,0.625,20/32,validation,,,,,,,,,,,,,,
+LOWO (kNN k=3),EC50+EC90,F_morph,euclidean,4.0,32.0,0.65625,21/32,validation,,,,,,,,,,,,,,
+LODO (всі 3 дози),тест на залишеній дозі,F_morph,cosine,4.0,48.0,0.75,EC20:0.75; EC50:0.81; EC90:0.69,validation,,,,,,,,,,,,,,
+LODO (всі 3 дози),тест на залишеній дозі,F_morph,euclidean,4.0,48.0,0.7291666666666666,EC20:0.50; EC50:0.94; EC90:0.75,validation,,,,,,,,,,,,,,
+LODO (всі 3 дози),тест на залишеній дозі,Z_res (без щільності),cosine,4.0,48.0,0.75,EC20:0.69; EC50:0.81; EC90:0.75,validation,,,,,,,,,,,,,,
+LODO (всі 3 дози),тест на залишеній дозі,Z_res (без щільності),euclidean,4.0,48.0,0.7291666666666666,EC20:0.50; EC50:0.94; EC90:0.75,validation,,,,,,,,,,,,,,
+LODO EC50 -> EC90,EC90,F_morph,cosine,4.0,16.0,0.6875,11/16,validation,,,,,,,,,,,,,,
+LODO EC50 -> EC90,EC90,F_morph,euclidean,4.0,16.0,0.75,12/16,validation,,,,,,,,,,,,,,
+LODO EC90 -> EC50,EC50,F_morph,cosine,4.0,16.0,0.625,10/16,validation,,,,,,,,,,,,,,
+LODO EC90 -> EC50,EC50,F_morph,euclidean,4.0,16.0,0.75,12/16,validation,,,,,,,,,,,,,,
+LOWO EC50+EC90,,F_morph,,,,0.71875,,permutation,0.250453125,0.10113866860221014,0.0004997501249375312,,,,,,,,,,,
+LOWO EC50+EC90,,Z_res (без щільності),,,,0.84375,,permutation,0.249375,0.09850229902878907,0.0004997501249375312,,,,,,,,,,,
+LODO (всі дози),,F_morph,,,,0.75,,permutation,0.24767708333333333,0.07533664623588267,0.0004997501249375312,,,,,,,,,,,
+,,F_morph,cosine,,,,,silhouette,,,,0.4201701369260276,,,,,,,,,,
+,,F_morph,euclidean,,,,,silhouette,,,,0.2602115472252708,,,,,,,,,,
+,,Z_res (без щільності),cosine,,,,,silhouette,,,,0.4490404306785545,,,,,,,,,,
+,,Z_res (без щільності),euclidean,,,,,silhouette,,,,0.2552216927005814,,,,,,,,,,
+,,,,,,,,pairwise_verdict,,,0.0004997501249375312,,Piperine vs Cmpd 1,1.0,1.0,0.4087646087058993,Надійно розрізнювані,,,,,
+,,,,,,,,pairwise_verdict,,,0.0004997501249375312,,Piperine vs Cmpd 2,1.0,1.0,0.2920752515291451,Надійно розрізнювані,,,,,
+,,,,,,,,pairwise_verdict,,,0.0004997501249375312,,Piperine vs Cmpd 3,1.0,1.0,0.43115869826395903,Надійно розрізнювані,,,,,
+,,,,,,,,pairwise_verdict,,,0.0004997501249375312,,Cmpd 1 vs Cmpd 2,1.0,1.0,0.39834420121663117,Надійно розрізнювані,,,,,
+,,,,,,,,pairwise_verdict,,,0.6881559220389805,,Cmpd 1 vs Cmpd 3,0.4375,0.6875,0.9651481122733658,Нерозрізнювані (подібний фенотип),,,,,
+,,,,,,,,pairwise_verdict,,,0.0004997501249375312,,Cmpd 2 vs Cmpd 3,1.0,1.0,0.4610642765182412,Надійно розрізнювані,,,,,
+,,,,,,,,confusion::LOWO_EC50+EC90_cosine,,,,,,,,,,Piperine,8.0,0.0,0.0,0.0
+,,,,,,,,confusion::LOWO_EC50+EC90_cosine,,,,,,,,,,Cmpd 1,0.0,3.0,0.0,5.0
+,,,,,,,,confusion::LOWO_EC50+EC90_cosine,,,,,,,,,,Cmpd 2,0.0,0.0,8.0,0.0
+,,,,,,,,confusion::LOWO_EC50+EC90_cosine,,,,,,,,,,Cmpd 3,0.0,4.0,0.0,4.0
+,,,,,,,,confusion::LOWO_EC50+EC90_euclidean,,,,,,,,,,Piperine,8.0,0.0,0.0,0.0
+,,,,,,,,confusion::LOWO_EC50+EC90_euclidean,,,,,,,,,,Cmpd 1,0.0,5.0,0.0,3.0
+,,,,,,,,confusion::LOWO_EC50+EC90_euclidean,,,,,,,,,,Cmpd 2,0.0,0.0,8.0,0.0
+,,,,,,,,confusion::LOWO_EC50+EC90_euclidean,,,,,,,,,,Cmpd 3,0.0,4.0,0.0,4.0
+,,,,,,,,confusion::LOWO_Zres_cosine,,,,,,,,,,Piperine,8.0,0.0,0.0,0.0
+,,,,,,,,confusion::LOWO_Zres_cosine,,,,,,,,,,Cmpd 1,0.0,5.0,0.0,3.0
+,,,,,,,,confusion::LOWO_Zres_cosine,,,,,,,,,,Cmpd 2,0.0,0.0,8.0,0.0
+,,,,,,,,confusion::LOWO_Zres_cosine,,,,,,,,,,Cmpd 3,0.0,2.0,0.0,6.0
+,,,,,,,,confusion::LOWO_Zres_euclidean,,,,,,,,,,Piperine,8.0,0.0,0.0,0.0
+,,,,,,,,confusion::LOWO_Zres_euclidean,,,,,,,,,,Cmpd 1,0.0,5.0,0.0,3.0
+,,,,,,,,confusion::LOWO_Zres_euclidean,,,,,,,,,,Cmpd 2,0.0,0.0,8.0,0.0
+,,,,,,,,confusion::LOWO_Zres_euclidean,,,,,,,,,,Cmpd 3,0.0,2.0,0.0,6.0

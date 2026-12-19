@@ -1,0 +1,41 @@
+﻿Колонка,Об'єкт,Вимірювання,Канал,Родина,Вердикт,Чому,dtype
+Row,—,—,—,—,метадані,"Ідентифікує лунку / службове поле, не вимірювання",str
+Column,—,—,—,—,метадані,"Ідентифікує лунку / службове поле, не вимірювання",int64
+WELL LABEL,—,—,—,—,метадані,"Ідентифікує лунку / службове поле, не вимірювання",str
+Z,—,—,—,—,метадані,"Ідентифікує лунку / службове поле, не вимірювання",int64
+T,—,—,—,—,метадані,"Ідентифікує лунку / службове поле, не вимірювання",int64
+Nuclei Nuclei Count wv1,Nuclei,Nuclei Count,wv1,count,брати,Фенотипова ознака,int64
+Nuclei Area wv1,Nuclei,Area,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Form Factor wv1,Nuclei,Form Factor,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Elongation wv1,Nuclei,Elongation,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Compactness wv1,Nuclei,Compactness,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Chord Ratio wv1,Nuclei,Chord Ratio,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Gyration Radius wv1,Nuclei,Gyration Radius,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Displacement wv1,Nuclei,Displacement,wv1,morphometry,уточнити,Похідна/композитна величина — інтерпретувати обережно,float64
+Nuclei Diameter wv1,Nuclei,Diameter,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Perimeter wv1,Nuclei,Perimeter,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Intensity wv1,Nuclei,Intensity,wv1,intensity,брати,Фенотипова ознака,float64
+Nuclei Total Intensity wv1,Nuclei,Total Intensity,wv1,intensity,брати,Фенотипова ознака,int64
+Nuclei Intensity CV wv1,Nuclei,Intensity CV,wv1,intensity,брати,Фенотипова ознака,float64
+Nuclei Light Flux wv1,Nuclei,Light Flux,wv1,intensity,уточнити,Похідна/композитна величина — інтерпретувати обережно,float64
+Nuclei Global Bckg Intensity wv1,Nuclei,Global Bckg Intensity,wv1,background,прибрати,"Фон зйомки, не властивість клітини",float64
+Nuclei Intensity-Bckg wv1,Nuclei,Intensity-Bckg,wv1,intensity,брати,Фенотипова ознака,float64
+Nuclei Total Intensity-Bckg wv1,Nuclei,Total Intensity-Bckg,wv1,intensity,брати,Фенотипова ознака,int64
+Nuclei Intensity/Global Bckg wv1,Nuclei,Intensity/Global Bckg,wv1,intensity,брати,Фенотипова ознака,float64
+Nuclei Intensity SD wv1,Nuclei,Intensity SD,wv1,intensity,брати,Фенотипова ознака,float64
+Nuclei Max Intensity wv1,Nuclei,Max Intensity,wv1,intensity,брати,Фенотипова ознака,int64
+Nuclei cg X wv1,Nuclei,cg X,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування,float64
+Nuclei cg Y wv1,Nuclei,cg Y,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування,float64
+Nuclei Major Axis wv1,Nuclei,Major Axis,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Minor Axis wv1,Nuclei,Minor Axis,wv1,morphometry,брати,Фенотипова ознака,float64
+Nuclei Major Axis Angle wv1,Nuclei,Major Axis Angle,wv1,position,прибрати,Координата/орієнтація об'єкта на зображенні — артефакт розташування,float64
+Nuclei Skewness wv1,Nuclei,Skewness,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Kurtosis wv1,Nuclei,Kurtosis,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Energy wv1,Nuclei,Energy,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Entropy wv1,Nuclei,Entropy,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Grey Level Non uniformity wv1,Nuclei,Grey Level Non uniformity,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei High Grey Level Run Emphasis wv1,Nuclei,High Grey Level Run Emphasis,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Low Grey Level Run Emphasis wv1,Nuclei,Low Grey Level Run Emphasis,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Run Length Non uniformity wv1,Nuclei,Run Length Non uniformity,wv1,texture,брати,Фенотипова ознака,float64
+Nuclei Intensity wv2,Nuclei,Intensity,wv2,intensity,брати,Фенотипова ознака,float64
+Nuclei Total Intensity wv2,Nuclei,Total Intensity,wv2,intensity,брати,Фенотипова ознака,int64
